@@ -10,7 +10,7 @@ builder.Services.AddCors(options =>
 });
 var app = builder.Build();
 app.UseCors("front-angular");
-app.MapGet("/", () => "Hello World!");
+app.MapGet("/health", () => new { status = "ok", service = "gateway" });
 app.MapReverseProxy(); //brancher yarp
 
 
