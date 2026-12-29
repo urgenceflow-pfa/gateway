@@ -1,0 +1,36 @@
+# Tests de UF-47 (dans Visual Studio : cliquer sur « Envoyer la requête » au-dessus de chaque bloc)
+# Avant : auth-service lancé (port 5001) + Gateway lancée.
+@gateway = http://localhost:5084
+
+### 1. Santé de la Gateway → 200
+GET {{gateway}}/health
+
+### 2. Sans jeton sur /api/v1/users → 401
+GET {{gateway}}/api/v1/users
+
+### 3. Connexion de l'infirmier (route ouverte) → 200 + accessToken
+# @name loginInfirmier
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "identifiant": "infirmier.demo", "motDePasse": "Demo_2026!" }
+
+### 4. Infirmier sur /api/v1/users → 403 (réservé à l'administrateur, RG23)
+GET {{gateway}}/api/v1/users
+Authorization: Bearer {{loginInfirmier.response.body.$.accessToken}}
+
+### 5. Connexion de l'administrateur → 200 + accessToken
+# @name loginAdmin
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "identifiant": "admin.demo", "motDePasse": "Demo_2026!" }
+
+### 6. Admin sur /api/v1/users → la Gateway laisse passer
+# (404 tant qu'auth-service n'a pas encore les routes /users : c'est normal, ce n'est plus 401 ni 403)
+GET {{gateway}}/api/v1/users
+Authorization: Bearer {{loginAdmin.response.body.$.accessToken}}
+
+### 7. Faux jeton → 401
+GET {{gateway}}/api/v1/users
+Authorization: Bearer faux.jeton.invalide
